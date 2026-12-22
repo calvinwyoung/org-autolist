@@ -65,6 +65,25 @@
 (org-autolist-tests--deftest org-autolist-return-outdents-children-too
   ("RET" "- one\n  - |\n    - two" "- one\n- |\n  - two"))
 
+(org-autolist-tests--deftest org-autolist-separate-lists-stay-separate
+  ("RET" "1. one|\n\n- [ ] two" "1. one\n2. |\n\n- [ ] two")
+  ("RET" "1. one\n\n- [ ] two|" "1. one\n\n- [ ] two\n- [ ] |")
+  ("RET" "1. one\n\n|- two" "1. one\n\n- |\n- two")
+  ("RET" "- one|\n\n+ two" "- one\n- |\n\n+ two")
+  ;; Next to a parent item, or inside one.
+  ("RET" "1. one\n   - two|\n\n- three" "1. one\n   - two\n   - |\n\n- three")
+  ("RET" "1. one\n   - |\n\n- three" "1. one\n2. |\n\n- three")
+  ("RET" "- one\n  1. two\n\n  - three|\n- four"
+   "- one\n  1. two\n\n  - three\n  - |\n- four")
+  ("DEL" "1. one\n2. |two\n\n- three\n\n1. four"
+   "1. one|two\n\n- three\n\n1. four")
+  ("RET" "* [1/1]\n1. one\n\n- [X] two|" "* [1/2]\n1. one\n\n- [X] two\n- [ ] |")
+  ("RET" "* [1/2]\n1. one\n\n- [X] two\n  - [ ] |"
+   "* [1/2]\n1. one\n\n- [X] two\n- [ ] |")
+  ;; With the same type of bullet, it's one list with blank lines.
+  ("RET" "1. one|\n\n2. two" "1. one\n\n2. |\n\n3. two")
+  ("RET" "- one|\n\n- [ ] two" "- one\n\n- |\n\n- [ ] two"))
+
 (ert-deftest org-autolist-return-always-splits-item ()
   (let ((org-M-RET-may-split-line nil))
     (should (equal (org-autolist-tests--type "RET" "- one| two")
@@ -137,7 +156,8 @@
   ("DEL" "* [1/2]\n- [X] one\n- [ ] |two" "* [1/1]\n- [X] one|two")
   ("RET RET" "* [1/1]\n- [X] one|" "* [1/1]\n- [X] one\n|")
   ("DEL" "- |one\n  + two\n- three" "|one\n  + two\n- three")
-  ;; The rest of the list isn't reindented.
+  ;; The rest of the list isn't reindented, and other bullets stay the same.
+  ("DEL" "- one\n- |two\n-" "- one|two\n-")
   ("DEL" "1. one\n     - sub\n2. two\n3. |three\n4. four"
    "1. one\n     - sub\n2. two|three\n3. four"))
 

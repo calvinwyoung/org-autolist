@@ -80,6 +80,8 @@ And pressing "Return" a final time will result in:
 |
 ```
 
+If two lists have a blank line between them and use different kinds of bullets, such as `1.` and `-`, they're treated as separate lists. Pressing "Return" in one doesn't change the other.
+
 ### Deleting list items
 
 Now, suppose we start with:

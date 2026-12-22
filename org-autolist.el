@@ -156,6 +156,42 @@ Return nil if no item starts on this line."
           (setq element (org-element-property :parent element)))
         (eq (org-element-type element) 'item)))))
 
+(defun org-autolist--bullet-type (item struct)
+  "Return the bullet of ITEM in STRUCT, with any number replaced by 1."
+  (replace-regexp-in-string "[[:alnum:]]+" "1"
+                            (org-trim (org-list-get-bullet item struct))))
+
+(defun org-autolist--narrow-to-list ()
+  "Narrow to the list at point, without the separate lists around it.
+Org treats lists as one if there's only one blank line between them.  Here,
+they're separate if they also have different types of bullets.
+Update the checkbox counts after widening, since headings may be hidden."
+  (let* ((item (org-in-item-p))
+         (struct (save-excursion
+                   (goto-char item)
+                   (org-list-struct)))
+         (prevs (org-list-prevs-alist struct))
+         (parents (org-list-parents-alist struct))
+         (end (point-max))
+         beg)
+    ;; A separate list can also follow one of the parent items.
+    (while (and item (not beg))
+      (dolist (sibling (org-list-get-all-items item struct prevs))
+        (let ((prev (org-list-get-prev-item sibling struct prevs)))
+          (when (and prev
+                     (not (equal (org-autolist--bullet-type prev struct)
+                                 (org-autolist--bullet-type sibling struct)))
+                     (save-excursion
+                       (goto-char sibling)
+                       (org-previous-line-empty-p)))
+            (if (<= sibling item)
+                (setq beg sibling)
+              (setq end (min end sibling))))))
+      (when beg
+        (setq end (min end (org-list-get-list-end item struct prevs))))
+      (setq item (org-list-get-parent item struct parents)))
+    (narrow-to-region (or beg (point-min)) end)))
+
 (defun org-autolist--update-list ()
   "Update the numbers and checkbox counts of a list that lost an item at point.
 Unlike `org-list-repair', leave the indentation and other bullets alone."
@@ -163,16 +199,18 @@ Unlike `org-list-repair', leave the indentation and other bullets alone."
     ;; If the first item was removed, the list starts on the next line.
     (goto-char (or (org-in-item-p) (line-beginning-position 2)))
     (when (org-at-item-p)
-      (let* ((struct (org-list-struct))
-             (old-struct (copy-tree struct)))
-        (org-list-struct-fix-bul struct (org-list-prevs-alist struct))
-        (dolist (item (mapcar #'car struct))
-          (let ((old-bullet (org-list-get-bullet item old-struct)))
-            (unless (and (string-match-p "[[:alnum:]]" old-bullet)
-                         (string-match-p "[[:alnum:]]"
-                                         (org-list-get-bullet item struct)))
-              (org-list-set-bullet item struct old-bullet))))
-        (org-list-struct-apply-struct struct old-struct))))
+      (save-restriction
+        (org-autolist--narrow-to-list)
+        (let* ((struct (org-list-struct))
+               (old-struct (copy-tree struct)))
+          (org-list-struct-fix-bul struct (org-list-prevs-alist struct))
+          (dolist (item (mapcar #'car struct))
+            (let ((type (org-autolist--bullet-type item old-struct)))
+              (unless (and (string-prefix-p "1" type)
+                           (equal type (org-autolist--bullet-type item struct)))
+                (org-list-set-bullet item struct
+                                     (org-list-get-bullet item old-struct)))))
+          (org-list-struct-apply-struct struct old-struct)))))
   (org-update-checkbox-count-maybe))
 
 (defun org-autolist--exit-item (item)
@@ -180,7 +218,11 @@ Unlike `org-list-repair', leave the indentation and other bullets alone."
   (let ((container (org-element-property
                     :parent (org-element-property :parent item))))
     (if (eq (org-element-type container) 'item)
-        (org-outdent-item-tree)
+        (progn
+          (save-restriction
+            (org-autolist--narrow-to-list)
+            (org-outdent-item-tree))
+          (org-update-checkbox-count-maybe))
       (delete-region (save-excursion (back-to-indentation) (point))
                      (line-end-position))
       (org-autolist--update-list))))
@@ -220,7 +262,10 @@ Unlike `org-list-repair', leave the indentation and other bullets alone."
      (t
       ;; The user option is about `org-meta-return', not Return.
       (let ((org-M-RET-may-split-line t))
-        (org-insert-item (org-element-property :checkbox item)))))))
+        (save-restriction
+          (org-autolist--narrow-to-list)
+          (org-insert-item (org-element-property :checkbox item))))
+      (org-update-checkbox-count-maybe)))))
 
 (defun org-autolist--delete-backward-char (delete-backward-char &rest args)
   "Delete the item prefix before point, or call DELETE-BACKWARD-CHAR with ARGS.
