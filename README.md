@@ -114,6 +114,8 @@ Then pressing "Backspace" will produce:
 - [ ] two|apple
 ```
 
+If the line above isn't part of a list item, such as a heading or the end of a code block, "Backspace" only deletes the bullet / checkbox.
+
 If you want to disable this behavior, add this to your `init.el`:
 
 ```elisp

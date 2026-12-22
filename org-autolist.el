@@ -146,14 +146,44 @@ Return nil if no item starts on this line."
            (< (point) (- (org-element-property :end link)
                          (org-element-property :post-blank link)))))))
 
+(defun org-autolist--after-item-text-p ()
+  "Return non-nil if the previous line is the text of a list item."
+  (save-excursion
+    (when (zerop (forward-line -1))
+      (end-of-line)
+      (let ((element (org-element-at-point)))
+        (when (eq (org-element-type element) 'paragraph)
+          (setq element (org-element-property :parent element)))
+        (eq (org-element-type element) 'item)))))
+
+(defun org-autolist--update-list ()
+  "Update the numbers and checkbox counts of a list that lost an item at point.
+Unlike `org-list-repair', leave the indentation and other bullets alone."
+  (save-excursion
+    ;; If the first item was removed, the list starts on the next line.
+    (goto-char (or (org-in-item-p) (line-beginning-position 2)))
+    (when (org-at-item-p)
+      (let* ((struct (org-list-struct))
+             (old-struct (copy-tree struct)))
+        (org-list-struct-fix-bul struct (org-list-prevs-alist struct))
+        (dolist (item (mapcar #'car struct))
+          (let ((old-bullet (org-list-get-bullet item old-struct)))
+            (unless (and (string-match-p "[[:alnum:]]" old-bullet)
+                         (string-match-p "[[:alnum:]]"
+                                         (org-list-get-bullet item struct)))
+              (org-list-set-bullet item struct old-bullet))))
+        (org-list-struct-apply-struct struct old-struct))))
+  (org-update-checkbox-count-maybe))
+
 (defun org-autolist--exit-item (item)
   "Outdent the empty ITEM at point, or remove it if it's at the top level."
   (let ((container (org-element-property
                     :parent (org-element-property :parent item))))
     (if (eq (org-element-type container) 'item)
-        (org-outdent-item)
+        (org-outdent-item-tree)
       (delete-region (save-excursion (back-to-indentation) (point))
-                     (line-end-position)))))
+                     (line-end-position))
+      (org-autolist--update-list))))
 
 (defun org-autolist--return (org-return &rest args)
   "Continue the list item at point, or call ORG-RETURN with ARGS.
@@ -188,12 +218,15 @@ Return nil if no item starts on this line."
            (> (point) (or prefix-end 0)))
       (apply org-return args))
      (t
-      (org-insert-item (org-element-property :checkbox item))))))
+      ;; The user option is about `org-meta-return', not Return.
+      (let ((org-M-RET-may-split-line t))
+        (org-insert-item (org-element-property :checkbox item)))))))
 
 (defun org-autolist--delete-backward-char (delete-backward-char &rest args)
   "Delete the item prefix before point, or call DELETE-BACKWARD-CHAR with ARGS.
 
-- In an item's prefix, delete it and join the text to the previous line.
+- In an item's prefix, delete it and join the text to the item above.
+- If there's no item text right above, only delete the prefix.
 - If the previous line is blank, delete that line instead."
   (let ((prefix-end (and org-autolist-mode
                          org-autolist-enable-delete
@@ -205,7 +238,11 @@ Return nil if no item starts on this line."
      ((org-previous-line-empty-p)
       (delete-region (line-beginning-position 0) (line-beginning-position)))
      (t
-      (delete-region (line-end-position 0) prefix-end)))))
+      (delete-region (if (org-autolist--after-item-text-p)
+                         (line-end-position 0)
+                       (save-excursion (back-to-indentation) (point)))
+                     prefix-end)
+      (org-autolist--update-list)))))
 
 (provide 'org-autolist)
 ;;; org-autolist.el ends here

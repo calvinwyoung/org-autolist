@@ -62,6 +62,14 @@
   ;; Another Return turns the new item into a blank line.
   ("RET RET" "- one\n|- two" "- one\n|\n- two"))
 
+(org-autolist-tests--deftest org-autolist-return-outdents-children-too
+  ("RET" "- one\n  - |\n    - two" "- one\n- |\n  - two"))
+
+(ert-deftest org-autolist-return-always-splits-item ()
+  (let ((org-M-RET-may-split-line nil))
+    (should (equal (org-autolist-tests--type "RET" "- one| two")
+                   "- one\n- |two"))))
+
 (org-autolist-tests--deftest org-autolist-return-after-leaving-list
   ("RET RET x" "- one\n- |" "- one\n\nx|")
   ("RET RET RET x" "- one\n- |" "- one\n\n\nx|")
@@ -113,6 +121,25 @@
   ("DEL" "- |one" "|one")
   ("DEL" "- one\n\n- |two" "- one\n- |two")
   ("DEL" "- one|" "- on|"))
+
+(org-autolist-tests--deftest org-autolist-delete-keeps-line-after-other-text
+  ("DEL" "one\n- |two" "one\n|two")
+  ("DEL" "* one\n- |two" "* one\n|two")
+  ("DEL" "* one\n  - |two" "* one\n  |two")
+  ("DEL" "- one\n  #+begin_src sh\n  ls\n  #+end_src\n- |two"
+   "- one\n  #+begin_src sh\n  ls\n  #+end_src\n|two")
+  ("DEL" "- one\n  more\n- |two" "- one\n  more|two"))
+
+(org-autolist-tests--deftest org-autolist-removing-item-updates-list
+  ("DEL" "1. one\n2. |two\n3. three" "1. one|two\n2. three")
+  ("DEL" "1. |one\n2. two" "|one\n1. two")
+  ("RET" "1. one\n2. |\n3. three" "1. one\n|\n2. three")
+  ("DEL" "* [1/2]\n- [X] one\n- [ ] |two" "* [1/1]\n- [X] one|two")
+  ("RET RET" "* [1/1]\n- [X] one|" "* [1/1]\n- [X] one\n|")
+  ("DEL" "- |one\n  + two\n- three" "|one\n  + two\n- three")
+  ;; The rest of the list isn't reindented.
+  ("DEL" "1. one\n     - sub\n2. two\n3. |three\n4. four"
+   "1. one\n     - sub\n2. two|three\n3. four"))
 
 (ert-deftest org-autolist-delete-respects-region ()
   (let ((transient-mark-mode t))
