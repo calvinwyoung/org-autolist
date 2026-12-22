@@ -80,6 +80,8 @@ And pressing "Return" a final time will result in:
 |
 ```
 
+If two lists have a blank line between them and use different kinds of bullets, such as `1.` and `-`, they're treated as separate lists. Pressing "Return" in one doesn't change the other.
+
 ### Deleting list items
 
 Now, suppose we start with:
@@ -113,6 +115,8 @@ Then pressing "Backspace" will produce:
 - [ ] one
 - [ ] two|apple
 ```
+
+If the line above isn't part of a list item, such as a heading or the end of a code block, "Backspace" only deletes the bullet / checkbox.
 
 If you want to disable this behavior, add this to your `init.el`:
 
