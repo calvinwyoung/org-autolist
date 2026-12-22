@@ -75,6 +75,14 @@
   ("RET" "1. one\n   - |\n\n- three" "1. one\n2. |\n\n- three")
   ("RET" "- one\n  1. two\n\n  - three|\n- four"
    "- one\n  1. two\n\n  - three\n  - |\n- four")
+  ("RET" "- one\n  1. two\n\n  - |" "- one\n  1. two\n\n- |")
+  ("RET" "- one\n  1. two\n\n  - three\n  - |"
+   "- one\n  1. two\n\n  - three\n- |")
+  ("RET" "- one\n  - two\n\n  1. |\n- three" "- one\n  - two\n\n- |\n- three")
+  ("RET" "- one\n  1. two\n\n  - three\n- four|"
+   "- one\n  1. two\n\n  - three\n- four\n- |")
+  ("RET" "* [1/2]\n- [X] one\n  1. [X] two\n\n  - [ ] |"
+   "* [1/2]\n- [X] one\n  1. [X] two\n\n- [ ] |")
   ("DEL" "1. one\n2. |two\n\n- three\n\n1. four"
    "1. one|two\n\n- three\n\n1. four")
   ("RET" "* [1/1]\n1. one\n\n- [X] two|" "* [1/2]\n1. one\n\n- [X] two\n- [ ] |")
@@ -113,7 +121,9 @@
   ("RET" "one|" "one\n|")
   ("RET" "* one|" "* one\n|")
   ("C-n C-f C-f C-f C-f RET" "|- one\n  | a |\n  | b |"
-   "- one\n  | a |\n  | |b |"))
+   "- one\n  | a |\n  | |b |")
+  ("C-n C-n C-e RET" "|- one\n  | a |\n  | b |"
+   "- one\n  | a |\n  | b |\n|"))
 
 (ert-deftest org-autolist-return-follows-links ()
   (org-link-set-parameters "custom" :face 'success)
