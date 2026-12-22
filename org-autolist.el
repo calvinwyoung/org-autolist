@@ -1,6 +1,6 @@
 ;;; org-autolist.el --- Improved list management in org-mode  -*- lexical-binding: t; -*-
 
-;; Copyright (C) 2022 Calvin Young
+;; Copyright (C) 2026 Calvin Young
 
 ;; Author: Calvin Young
 ;; Keywords: lists, checklists, org-mode
