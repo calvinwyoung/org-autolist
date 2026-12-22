@@ -159,12 +159,21 @@ Return nil if no item starts on this line."
   "Continue the list item at point, or call ORG-RETURN with ARGS.
 
 - In a list item, insert a new item, with a checkbox if this one has one.
-- In an empty item, outdent it, or end the list if it's at the top level."
+- In an empty item, outdent it, or end the list if it's at the top level.
+- On a blank line after an item, add another one with the same indentation."
   (let* ((item (and org-autolist-mode
                     (not (org-autolist--follow-link-p))
                     (org-autolist--item-at-point)))
          (prefix-end (and item (org-autolist--item-prefix-end))))
     (cond
+     ;; Org counts one blank line after an item as part of it, so it would indent
+     ;; the next line even right after leaving the list.
+     ((and org-autolist-mode
+           (save-excursion (beginning-of-line) (looking-at-p "[ \t]*$"))
+           (org-in-item-p))
+      (save-excursion
+        (beginning-of-line)
+        (insert-before-markers "\n")))
      ((null item)
       (apply org-return args))
      ((eql prefix-end (line-end-position))

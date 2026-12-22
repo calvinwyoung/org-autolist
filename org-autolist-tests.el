@@ -49,8 +49,16 @@
   ("RET" "- [ ] one\n- [ ] |" "- [ ] one\n|")
   ("RET" "- one :: 1\n- | :: " "- one :: 1\n|")
   ("RET" "  - one\n  - |" "  - one\n  |")
-  ;; Another Return adds a blank line instead of going back into the list.
-  ("RET RET x" "- one\n- |" "- one\n\n  x|"))
+  ("RET" "- one\n|- " "- one\n|"))
+
+(org-autolist-tests--deftest org-autolist-return-after-leaving-list
+  ("RET RET x" "- one\n- |" "- one\n\nx|")
+  ("RET RET RET x" "- one\n- |" "- one\n\n\nx|")
+  ("RET RET x" "- [ ] one\n- [ ] |" "- [ ] one\n\nx|")
+  ("RET RET x" "  - one\n  - |" "  - one\n\n  x|")
+  ("RET RET RET x" "- one\n  - two\n  - |" "- one\n  - two\n\nx|")
+  ;; A paragraph that's indented to belong to the item stays in it.
+  ("RET x" "- one\n  |" "- one\n\n  x|"))
 
 (org-autolist-tests--deftest org-autolist-return-in-block
   ("RET" "- one\n  #+begin_src sh\n  ls\n  #+end_src|"
