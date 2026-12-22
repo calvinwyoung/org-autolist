@@ -2,8 +2,7 @@
 
 ;;; Commentary:
 
-;; Run with:
-;;   emacs -Q --batch -L . -l org-autolist-tests.el -f ert-run-tests-batch-and-exit
+;; Run with `make test'.
 
 ;;; Code:
 
