@@ -49,7 +49,18 @@
   ("RET" "- [ ] one\n- [ ] |" "- [ ] one\n|")
   ("RET" "- one :: 1\n- | :: " "- one :: 1\n|")
   ("RET" "  - one\n  - |" "  - one\n  |")
-  ("RET" "- one\n|- " "- one\n|"))
+  ("RET" "- one\n-| " "- one\n|")
+  ("RET" "- [ ] one\n- [| ] " "- [ ] one\n|"))
+
+(org-autolist-tests--deftest org-autolist-return-on-bullet-adds-item-above
+  ("RET" "- one\n|- two" "- one\n- |\n- two")
+  ("RET" "- one\n|- " "- one\n- |\n- ")
+  ("RET" "|- one" "- |\n- one")
+  ("RET" "1. one\n|2. two" "1. one\n2. |\n3. two")
+  ("RET" "- one\n|  - [ ] two" "- one\n  - [ ] |\n  - [ ] two")
+  ("RET" "- one\n  |- [ ] two" "- one\n  - [ ] |\n  - [ ] two")
+  ;; Another Return turns the new item into a blank line.
+  ("RET RET" "- one\n|- two" "- one\n|\n- two"))
 
 (org-autolist-tests--deftest org-autolist-return-after-leaving-list
   ("RET RET x" "- one\n- |" "- one\n\nx|")

@@ -159,7 +159,9 @@ Return nil if no item starts on this line."
   "Continue the list item at point, or call ORG-RETURN with ARGS.
 
 - In a list item, insert a new item, with a checkbox if this one has one.
-- In an empty item, outdent it, or end the list if it's at the top level.
+  On the bullet or before it, the new item goes above.
+- After the bullet of an empty item, outdent the item, or end the list if
+  it's at the top level.
 - On a blank line after an item, add another one with the same indentation."
   (let* ((item (and org-autolist-mode
                     (not (org-autolist--follow-link-p))
@@ -176,7 +178,8 @@ Return nil if no item starts on this line."
         (insert-before-markers "\n")))
      ((null item)
       (apply org-return args))
-     ((eql prefix-end (line-end-position))
+     ((and (eql prefix-end (line-end-position))
+           (> (current-column) (current-indentation)))
       (org-autolist--exit-item item))
      ;; Splitting a description would move the rest of it to an item with no
      ;; term, so just break the line.
